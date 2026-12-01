@@ -142,6 +142,17 @@ async function main() {
     rawCities.push({ countryCode, admin1Code, name });
   }
 
+  // Countries and regions come from the full GeoNames lists, not only from places
+  // that have a big city. Deriving them from cities over POP_THRESHOLD left out
+  // every country and region without one (Vermont, Prince Edward Island, Yukon,
+  // Guam, Malta, ...), so people there could not pick where they live. Small towns
+  // are still added through the form's "Add city" button.
+  for (const code of countryNames.keys()) countryCodes.add(code);
+  for (const key of admin1Map.keys()) {
+    const cc = key.slice(0, key.indexOf('.'));
+    if (countryCodes.has(cc)) regionKeys.add(key);
+  }
+
   // -------------------------------------------------------------------------
   // 1. Countries
   // -------------------------------------------------------------------------

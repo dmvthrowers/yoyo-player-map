@@ -76,3 +76,48 @@ export async function sendReminderForEntry(
 
   return { ok: false, reason: `email_${outcome.status}` };
 }
+
+export type BulkReminderSummary = {
+  sent: number;
+  skipped: Record<string, number>;
+  total: number;
+};
+
+/**
+ * Send reminders to every unverified entry that is due one. Used by both the
+ * admin button and the daily cron. The cron used to reach this through an
+ * HTTP call to the site's own public URL, which the Vercel security checkpoint
+ * answers with a challenge page, so no reminder had gone out since May 2026.
+ */
+export async function sendBulkReminders(
+  supabase: AdminClient
+): Promise<{ ok: true; summary: BulkReminderSummary } | { ok: false }> {
+  // Pull candidates: unverified + not deleted + under the cap.
+  // Server-side filter on reminder_count keeps the payload small; the
+  // per-entry guard re-checks everything (including the time gate).
+  const { data: candidates, error } = await supabase
+    .from('entries')
+    .select('id')
+    .is('verified_at', null)
+    .is('deleted_at', null)
+    .lt('reminder_count', MAX_REMINDERS_PER_ENTRY)
+    .order('last_reminder_at', { ascending: true, nullsFirst: true })
+    .limit(500);
+
+  if (error) return { ok: false };
+
+  const summary: BulkReminderSummary = { sent: 0, skipped: {}, total: candidates?.length ?? 0 };
+
+  for (const c of candidates ?? []) {
+    const result = await sendReminderForEntry(supabase, c.id);
+    if (result.ok) {
+      summary.sent += 1;
+    } else {
+      summary.skipped[result.reason] = (summary.skipped[result.reason] ?? 0) + 1;
+      // Today's bulk email budget is spent; the rest wait for tomorrow's run.
+      if (result.reason === 'email_deferred') break;
+    }
+  }
+
+  return { ok: true, summary };
+}
