@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import {
-  sendReminderForEntry,
-  MAX_REMINDERS_PER_ENTRY,
-  MIN_HOURS_BETWEEN_REMINDERS,
-} from '@/lib/reminders';
+import { sendBulkReminders, MIN_HOURS_BETWEEN_REMINDERS } from '@/lib/reminders';
 import { logAudit, getClientIp } from '@/lib/rate-limit';
 import { requireAdminOrCron } from '@/lib/admin-auth';
 import { apiError, withErrorHandling } from '@/lib/api-error';
@@ -27,38 +23,11 @@ async function handle(requestId: string, req: NextRequest) {
   const supabase = createAdminClient();
   const ip = getClientIp(req.headers);
 
-  // Pull candidates: unverified + not deleted + under the cap.
-  // Server-side filter on reminder_count keeps the payload small; the
-  // per-entry guard re-checks everything (including the time gate).
-  const { data: candidates, error } = await supabase
-    .from('entries')
-    .select('id')
-    .is('verified_at', null)
-    .is('deleted_at', null)
-    .lt('reminder_count', MAX_REMINDERS_PER_ENTRY)
-    .order('last_reminder_at', { ascending: true, nullsFirst: true })
-    .limit(500);
-
-  if (error) {
+  const result = await sendBulkReminders(supabase);
+  if (!result.ok) {
     return apiError('upstream_error', 'Query failed.', requestId);
   }
-
-  const summary: {
-    sent: number;
-    skipped: Record<string, number>;
-    total: number;
-  } = { sent: 0, skipped: {}, total: candidates?.length ?? 0 };
-
-  for (const c of candidates ?? []) {
-    const result = await sendReminderForEntry(supabase, c.id);
-    if (result.ok) {
-      summary.sent += 1;
-    } else {
-      summary.skipped[result.reason] = (summary.skipped[result.reason] ?? 0) + 1;
-      // Today's bulk email budget is spent; the rest wait for tomorrow's run.
-      if (result.reason === 'email_deferred') break;
-    }
-  }
+  const { summary } = result;
 
   await logAudit('admin.send_reminders_bulk', {
     actor: 'admin',
