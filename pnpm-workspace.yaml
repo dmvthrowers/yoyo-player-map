@@ -78,6 +78,8 @@ overrides:
   uuid@<14.0.0: ^14.0.0
   # devalue: prototype pollution / XSS (GHSA-cfw5-2vxh-hr84, GHSA-mwv9-gp5h-frr4)
   devalue@<5.8.0: ^5.8.0
+  # cross-spawn (eslint->cross-spawn): GHSA-ghv9-86vm-4v8m; needs >=7.1.0
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
   # --- OSV-Scanner findings on main (root lockfile) ---
   # @babel/core: GHSA-4x5r-pxfx-6jf8; needs >=7.29.6
   '@babel/core@<7.29.6': ^7.29.6
