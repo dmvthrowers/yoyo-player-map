@@ -1,5 +1,5 @@
 import { unstable_cache } from 'next/cache';
-import { supabase } from '@/lib/supabase';
+import { supabase, SUPABASE_QUERY_TIMEOUT_MS } from '@/lib/supabase';
 import { slugify } from './locationSlug';
 
 // Last updated: 2026-05-12
@@ -260,7 +260,10 @@ export const fetchLeanEntries = unstable_cache(async (): Promise<LeanEntry[]> =>
     logQueryPath('supabase.select.lean');
     const { data, error } = await supabase
       .from('map_entries')
-      .select('id, display_name, city, region, country, entity_type, lat, lng');
+      .select('id, display_name, city, region, country, entity_type, lat, lng')
+      // Fail fast into the [] fallback (and the static-only sitemap) instead
+      // of stalling for minutes when the DB hangs.
+      .abortSignal(AbortSignal.timeout(SUPABASE_QUERY_TIMEOUT_MS));
     if (error) {
       console.error('[locations] lean fetch failed — code:', error.code, '| message:', error.message);
       return [];
