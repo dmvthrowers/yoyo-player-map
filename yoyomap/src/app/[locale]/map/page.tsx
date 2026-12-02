@@ -6,7 +6,7 @@ import { unstable_cache } from 'next/cache';
 import { routing } from '@/i18n/routing';
 import MapClient from './MapClient';
 import MapInfoPanel from './MapInfoPanel';
-import { supabase } from '@/lib/supabase';
+import { supabase, SUPABASE_QUERY_TIMEOUT_MS } from '@/lib/supabase';
 import { MAP_TABLE } from '@/lib/supabase/client';
 import { localeAlternates } from '@/lib/seo';
 
@@ -75,7 +75,10 @@ const getCachedEntries = unstable_cache(
   async (): Promise<MapEntry[]> => {
     const { data, error } = await supabase
       .from(MAP_TABLE)
-      .select('id, display_name, city, region, country, lat, lng, entity_type, verified_owner');
+      .select('id, display_name, city, region, country, lat, lng, entity_type, verified_owner')
+      // Fail fast into the empty-map + loadFailed path instead of stalling
+      // for minutes when the DB hangs (a hung fetch used to block this page).
+      .abortSignal(AbortSignal.timeout(SUPABASE_QUERY_TIMEOUT_MS));
     if (error) throw new Error(`map_entries query failed: ${error.message}`);
     return data ?? [];
   },

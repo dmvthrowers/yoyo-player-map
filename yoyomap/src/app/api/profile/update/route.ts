@@ -18,7 +18,7 @@ const updateSchema = z.object({
   country: z.string().trim().length(2).default('US'),
   bio: z.string().trim().max(280).nullable().optional(),
   socials: z.object({
-    instagram: z.preprocess(normalizeInstagram, z.string().trim().max(50).optional().or(z.literal(''))),
+    instagram: z.preprocess(normalizeInstagram, z.string().trim().max(30).optional().or(z.literal(''))),
     youtube: z.preprocess(normalizeHttpsUrl, z.string().trim().max(100).optional().or(z.literal(''))),
     discord: z.string().trim().max(50).optional().or(z.literal('')),
     website: z.preprocess(normalizeHttpsUrl, z.string().trim().max(200).optional().or(z.literal(''))),

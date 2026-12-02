@@ -16,6 +16,17 @@ test('instagram: leaves other text for validation to reject', () => {
   assert.equal(normalizeInstagram('not a handle'), 'not a handle');
 });
 
+test('instagram: rejects post/reel/story links instead of treating the route as a handle', () => {
+  // Left untouched so the handle regex in validation rejects them.
+  assert.equal(normalizeInstagram('instagram.com/p/ABC123/'), 'instagram.com/p/ABC123/');
+  assert.equal(normalizeInstagram('https://www.instagram.com/reels/ABC123/'), 'https://www.instagram.com/reels/ABC123/');
+  assert.equal(normalizeInstagram('instagram.com/stories/someone/123'), 'instagram.com/stories/someone/123');
+  assert.equal(normalizeInstagram('instagram.com/explore'), 'instagram.com/explore');
+  assert.equal(normalizeInstagram('instagram.com/direct/inbox'), 'instagram.com/direct/inbox');
+  // A normal profile URL still normalizes to the bare handle.
+  assert.equal(normalizeInstagram('https://www.instagram.com/dmvthrowers/'), 'dmvthrowers');
+});
+
 test('urls: adds or upgrades to https', () => {
   assert.equal(normalizeHttpsUrl('youtube.com/@dmvthrowers'), 'https://youtube.com/@dmvthrowers');
   assert.equal(normalizeHttpsUrl('http://youtube.com/@x'), 'https://youtube.com/@x');
