@@ -17,7 +17,7 @@
     "express": "^5",
     "pino": "^10",
     "pino-http": "^11",
-    "resend": "^6.41.0",
+    "resend": "^6.43.2",
     "zod": "catalog:"
   },
   "devDependencies": {
