@@ -10,8 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@radix-ui/react-toast": "^1.3.1",
-    "@radix-ui/react-tooltip": "^1.4.1",
+    "@radix-ui/react-toast": "^1.3.4",
+    "@radix-ui/react-tooltip": "^1.4.4",
     "@replit/vite-plugin-cartographer": "catalog:",
     "@replit/vite-plugin-dev-banner": "catalog:",
     "@replit/vite-plugin-runtime-error-modal": "catalog:",

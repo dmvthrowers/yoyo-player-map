@@ -11,7 +11,7 @@
   },
   "private": true,
   "devDependencies": {
-    "next": "^16.5.0",
+    "next": "^16.5.1",
     "typescript": "~7.0.2",
     "prettier": "^3.10.2"
   }
